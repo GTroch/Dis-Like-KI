@@ -1,0 +1,976 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>(Dis)Like – KI in der Kiste</title>
+<style>
+/* ============================================================
+   RESET & CUSTOM PROPERTIES
+   ============================================================ */
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+:root {
+  --navy:       #1B3A5C;
+  --navy-light: #2a5280;
+  --teal:       #5BB8B2;
+  --teal-dark:  #3a9e99;
+  --yellow:     #EDE83C;
+  --yellow-dark:#c9c528;
+  --bg:         #F0F4F8;
+  --white:      #ffffff;
+  --gray-light: #e9ecef;
+  --gray:       #6c757d;
+  --border:     #dee2e6;
+
+  /* Category colours */
+  --schule:     #1B3A5C;
+  --medizin:    #2176AE;
+  --klima:      #2D9E6B;
+  --freiheit:   #7B4DC4;
+  --politik:    #C5373C;
+  --alltag:     #E07B0A;
+}
+
+/* ============================================================
+   GLOBAL
+   ============================================================ */
+body {
+  font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+  background: var(--bg);
+  min-height: 100vh;
+  color: var(--navy);
+}
+
+/* ============================================================
+   HEADER
+   ============================================================ */
+.app-header {
+  background: var(--navy);
+  color: #fff;
+  padding: 0.85rem 1.5rem;
+  display: flex;
+  align-items: center;
+  gap: 0.9rem;
+  box-shadow: 0 2px 10px rgba(0,0,0,.25);
+  position: sticky;
+  top: 0;
+  z-index: 100;
+}
+.header-icon { font-size: 1.8rem; line-height: 1; }
+.header-text h1 { font-size: 1.25rem; font-weight: 800; letter-spacing: -.3px; }
+.header-text p  { font-size: .75rem; opacity: .7; margin-top: 1px; }
+
+/* ============================================================
+   SCREENS
+   ============================================================ */
+.screen { display: none; }
+.screen.active { display: block; }
+
+/* ============================================================
+   WELCOME SCREEN
+   ============================================================ */
+#screen-welcome {
+  min-height: calc(100vh - 60px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 2rem 1rem;
+}
+#screen-welcome.active { display: flex; }
+
+.welcome-card {
+  background: var(--white);
+  border-radius: 24px;
+  padding: 2.5rem 2rem;
+  max-width: 540px;
+  width: 100%;
+  box-shadow: 0 8px 40px rgba(0,0,0,.12);
+  text-align: center;
+}
+
+.welcome-emoji { font-size: 3.5rem; margin-bottom: .8rem; display: block; }
+
+.welcome-card h2 {
+  font-size: 2rem;
+  font-weight: 900;
+  color: var(--navy);
+  letter-spacing: -.5px;
+}
+.welcome-card .subtitle {
+  font-size: 1rem;
+  color: var(--teal);
+  font-weight: 700;
+  margin: .3rem 0 1.5rem;
+}
+
+.infobox {
+  background: #EFF8F7;
+  border-left: 4px solid var(--teal);
+  border-radius: 0 12px 12px 0;
+  padding: 1rem 1.2rem;
+  text-align: left;
+  margin-bottom: 1.5rem;
+}
+.infobox h3 { font-size: .95rem; margin-bottom: .5rem; color: var(--navy); }
+.infobox ol { padding-left: 1.2rem; font-size: .9rem; line-height: 1.8; color: #333; }
+
+.cat-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: .5rem;
+  margin-bottom: 1.8rem;
+}
+.cat-pill {
+  display: flex;
+  align-items: center;
+  gap: .45rem;
+  padding: .45rem .9rem;
+  border-radius: 50px;
+  color: #fff;
+  font-size: .82rem;
+  font-weight: 700;
+}
+
+.btn-start {
+  background: var(--navy);
+  color: #fff;
+  border: none;
+  padding: 1rem 3rem;
+  font-size: 1.05rem;
+  font-weight: 800;
+  border-radius: 50px;
+  cursor: pointer;
+  transition: background .2s, transform .15s, box-shadow .2s;
+  box-shadow: 0 4px 18px rgba(27,58,92,.35);
+  letter-spacing: .3px;
+}
+.btn-start:hover {
+  background: var(--navy-light);
+  transform: translateY(-2px);
+  box-shadow: 0 7px 24px rgba(27,58,92,.4);
+}
+
+/* ============================================================
+   RATING SCREEN
+   ============================================================ */
+#screen-rating {
+  max-width: 680px;
+  margin: 0 auto;
+  padding: 1.5rem 1rem 2rem;
+}
+
+/* Progress */
+.progress-bar-wrap {
+  background: var(--white);
+  border-radius: 16px;
+  padding: 1rem 1.25rem;
+  margin-bottom: 1.25rem;
+  box-shadow: 0 2px 8px rgba(0,0,0,.06);
+}
+.progress-meta {
+  display: flex;
+  justify-content: space-between;
+  font-size: .82rem;
+  color: var(--gray);
+  margin-bottom: .5rem;
+}
+.progress-track {
+  background: var(--gray-light);
+  border-radius: 99px;
+  height: 9px;
+  overflow: hidden;
+}
+.progress-fill {
+  height: 100%;
+  background: linear-gradient(90deg, var(--teal), var(--teal-dark));
+  border-radius: 99px;
+  transition: width .35s ease;
+}
+
+/* Category badge */
+.cat-badge-row { display: flex; justify-content: center; margin-bottom: .9rem; }
+.cat-badge-big {
+  display: inline-flex;
+  align-items: center;
+  gap: .5rem;
+  padding: .4rem 1.1rem;
+  border-radius: 50px;
+  color: #fff;
+  font-weight: 800;
+  font-size: .88rem;
+  box-shadow: 0 3px 10px rgba(0,0,0,.2);
+}
+
+/* Statement card */
+.stmt-card-wrap {
+  perspective: 1000px;
+  margin-bottom: 1.25rem;
+}
+.stmt-card {
+  background: var(--white);
+  border-radius: 22px;
+  padding: 2.5rem 2rem;
+  min-height: 190px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  box-shadow: 0 8px 32px rgba(0,0,0,.11);
+  border: 3px solid transparent;
+  position: relative;
+  transition: border-color .25s, background .25s, transform .15s;
+}
+.stmt-card.liked    { border-color: var(--teal);   background: #EFF9F8; }
+.stmt-card.disliked { border-color: var(--yellow);  background: #FEFCE8; }
+.stmt-card:hover    { transform: translateY(-2px); }
+
+.stmt-vote-badge {
+  position: absolute;
+  top: 1rem; right: 1rem;
+  font-size: 1.6rem;
+  opacity: 0;
+  transition: opacity .25s;
+}
+.stmt-card.liked .stmt-vote-badge,
+.stmt-card.disliked .stmt-vote-badge { opacity: 1; }
+
+.stmt-text {
+  font-size: 1.35rem;
+  font-weight: 700;
+  line-height: 1.5;
+  color: var(--navy);
+}
+
+/* Vote buttons */
+.vote-row {
+  display: flex;
+  gap: 1.5rem;
+  justify-content: center;
+  margin-bottom: 1.25rem;
+}
+.btn-vote {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: .4rem;
+  padding: 1.2rem 2rem;
+  border: none;
+  border-radius: 18px;
+  cursor: pointer;
+  font-size: .85rem;
+  font-weight: 800;
+  transition: transform .15s, box-shadow .15s, filter .15s;
+  min-width: 130px;
+  letter-spacing: .2px;
+}
+.btn-vote-icon { font-size: 2.2rem; display: block; }
+
+.btn-like {
+  background: var(--teal);
+  color: #fff;
+  box-shadow: 0 4px 16px rgba(91,184,178,.45);
+}
+.btn-like:hover  { filter: brightness(1.08); transform: translateY(-2px) scale(1.03); }
+.btn-like.chosen { background: var(--teal-dark); box-shadow: 0 0 0 4px rgba(91,184,178,.4); transform: scale(1.06); }
+
+.btn-dislike {
+  background: var(--yellow);
+  color: var(--navy);
+  box-shadow: 0 4px 16px rgba(237,232,60,.5);
+}
+.btn-dislike:hover  { filter: brightness(1.05); transform: translateY(-2px) scale(1.03); }
+.btn-dislike.chosen { background: var(--yellow-dark); box-shadow: 0 0 0 4px rgba(237,232,60,.5); transform: scale(1.06); }
+
+/* Navigation row */
+.nav-row {
+  display: flex;
+  gap: .75rem;
+  justify-content: center;
+  flex-wrap: wrap;
+}
+.btn-nav {
+  background: var(--white);
+  border: 2px solid var(--border);
+  color: var(--navy);
+  padding: .55rem 1.4rem;
+  border-radius: 50px;
+  font-size: .88rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: all .2s;
+}
+.btn-nav:hover:not(:disabled) { border-color: var(--navy); background: var(--navy); color: #fff; }
+.btn-nav:disabled { opacity: .35; cursor: default; }
+
+.btn-go-results {
+  background: var(--navy);
+  color: #fff;
+  border: none;
+  padding: .55rem 1.6rem;
+  border-radius: 50px;
+  font-size: .88rem;
+  font-weight: 800;
+  cursor: pointer;
+  transition: all .2s;
+  box-shadow: 0 3px 12px rgba(27,58,92,.3);
+}
+.btn-go-results:hover:not(:disabled) { background: var(--navy-light); }
+.btn-go-results:disabled { opacity: .35; cursor: default; }
+
+/* ============================================================
+   RESULTS SCREEN
+   ============================================================ */
+#screen-results {
+  max-width: 920px;
+  margin: 0 auto;
+  padding: 1.5rem 1rem 3rem;
+}
+
+.results-title {
+  text-align: center;
+  margin-bottom: 1.5rem;
+}
+.results-title h2 { font-size: 1.8rem; font-weight: 900; color: var(--navy); }
+.results-title p  { color: var(--gray); margin-top: .3rem; font-size: .95rem; }
+
+/* Stat cards */
+.stat-row {
+  display: flex;
+  gap: 1rem;
+  justify-content: center;
+  flex-wrap: wrap;
+  margin-bottom: 1.8rem;
+}
+.stat-card {
+  background: var(--white);
+  border-radius: 18px;
+  padding: 1.4rem 1.8rem;
+  text-align: center;
+  box-shadow: 0 3px 14px rgba(0,0,0,.08);
+  min-width: 140px;
+}
+.stat-card .sc-icon  { font-size: 2.2rem; margin-bottom: .4rem; display: block; }
+.stat-card .sc-num   { font-size: 2rem; font-weight: 900; }
+.stat-card .sc-label { font-size: .82rem; color: var(--gray); margin-top: .15rem; }
+
+/* Board-style overview */
+.board-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 1rem;
+  margin-bottom: 1.8rem;
+}
+@media (max-width: 620px) { .board-grid { grid-template-columns: 1fr; } }
+
+.board-tile {
+  background: var(--white);
+  border-radius: 18px;
+  overflow: hidden;
+  box-shadow: 0 3px 14px rgba(0,0,0,.08);
+}
+.board-tile-header {
+  padding: .85rem 1.2rem;
+  color: #fff;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+.board-tile-header h3 { font-size: 1rem; font-weight: 800; display: flex; align-items: center; gap: .4rem; }
+.board-mini-stats { display: flex; gap: .7rem; font-size: .82rem; }
+.bms-like    { background: rgba(255,255,255,.22); padding: .15rem .55rem; border-radius: 50px; }
+.bms-dislike { background: rgba(0,0,0,.18); padding: .15rem .55rem; border-radius: 50px; }
+
+.board-tile-body { padding: .8rem 1rem; display: flex; flex-direction: column; gap: .4rem; }
+
+.res-item {
+  display: flex;
+  align-items: flex-start;
+  gap: .6rem;
+  padding: .5rem .7rem;
+  border-radius: 10px;
+  font-size: .88rem;
+  line-height: 1.4;
+}
+.res-item.liked    { background: #EFF9F8; }
+.res-item.disliked { background: #FEFCE8; }
+.res-item.open     { background: #f8f9fa; opacity: .55; }
+.res-icon { font-size: 1.1rem; flex-shrink: 0; margin-top: .05rem; }
+
+/* Bar chart mini */
+.mini-bar-wrap { margin: .25rem 0; }
+.mini-bar-label { font-size: .75rem; color: var(--gray); margin-bottom: .2rem; display: flex; justify-content: space-between; }
+.mini-bar-track { background: var(--gray-light); border-radius: 99px; height: 7px; overflow: hidden; }
+.mini-bar-like    { height: 100%; background: var(--teal);  border-radius: 99px; display: inline-block; }
+.mini-bar-dislike { height: 100%; background: var(--yellow); border-radius: 99px; display: inline-block; }
+
+/* ============================================================
+   REFLECTION SECTION
+   ============================================================ */
+.reflection-wrap {
+  background: var(--white);
+  border-radius: 20px;
+  padding: 2rem;
+  box-shadow: 0 3px 14px rgba(0,0,0,.08);
+  margin-bottom: 1.5rem;
+}
+.reflection-wrap h3 {
+  font-size: 1.15rem;
+  font-weight: 900;
+  color: var(--navy);
+  border-bottom: 3px solid var(--teal);
+  padding-bottom: .6rem;
+  margin-bottom: 1.4rem;
+}
+.ref-question { margin-bottom: 1.4rem; }
+.ref-question p   { font-weight: 700; margin-bottom: .3rem; font-size: .95rem; }
+.ref-question .hint { font-size: .82rem; color: var(--gray); margin-bottom: .5rem; }
+.ref-question textarea {
+  width: 100%;
+  border: 2px solid var(--border);
+  border-radius: 10px;
+  padding: .75rem 1rem;
+  font-family: inherit;
+  font-size: .9rem;
+  resize: vertical;
+  min-height: 90px;
+  transition: border-color .2s;
+  color: var(--navy);
+}
+.ref-question textarea:focus { outline: none; border-color: var(--teal); }
+
+/* ============================================================
+   ACTION BUTTONS (BOTTOM OF RESULTS)
+   ============================================================ */
+.action-row {
+  display: flex;
+  gap: 1rem;
+  justify-content: center;
+  flex-wrap: wrap;
+}
+.btn-action {
+  padding: .75rem 2rem;
+  border-radius: 50px;
+  font-size: .95rem;
+  font-weight: 800;
+  cursor: pointer;
+  transition: all .2s;
+}
+.btn-reset {
+  background: var(--white);
+  border: 2px solid var(--navy);
+  color: var(--navy);
+}
+.btn-reset:hover { background: var(--navy); color: #fff; }
+.btn-print {
+  background: var(--teal);
+  border: none;
+  color: #fff;
+  box-shadow: 0 3px 12px rgba(91,184,178,.4);
+}
+.btn-print:hover { background: var(--teal-dark); }
+
+/* ============================================================
+   ANIMATIONS
+   ============================================================ */
+@keyframes fadeSlideIn {
+  from { opacity: 0; transform: translateY(16px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+.anim-in { animation: fadeSlideIn .3s ease forwards; }
+
+@keyframes popVote {
+  0%   { transform: scale(1); }
+  40%  { transform: scale(1.18); }
+  100% { transform: scale(1.06); }
+}
+.pop { animation: popVote .25s ease forwards; }
+
+/* ============================================================
+   PRINT
+   ============================================================ */
+@media print {
+  .app-header, .progress-bar-wrap, .vote-row, .nav-row, .action-row { display: none !important; }
+  body { background: #fff; }
+  .stat-card, .board-tile { box-shadow: none; border: 1px solid #ccc; }
+}
+
+/* ============================================================
+   RESPONSIVE TWEAKS
+   ============================================================ */
+@media (max-width: 500px) {
+  .cat-grid { grid-template-columns: 1fr; }
+  .vote-row  { gap: .75rem; }
+  .btn-vote  { min-width: 110px; padding: 1rem 1.2rem; }
+  .stmt-text { font-size: 1.15rem; }
+  .stat-row  { flex-direction: column; align-items: center; }
+  .welcome-card { padding: 2rem 1.2rem; }
+  .welcome-card h2 { font-size: 1.7rem; }
+}
+</style>
+</head>
+<body>
+
+<!-- ========================================================
+     HEADER
+     ======================================================== -->
+<header class="app-header">
+  <div class="header-icon">🤖</div>
+  <div class="header-text">
+    <h1>(Dis)Like – KI-Systeme bewerten</h1>
+    <p>KI in der Kiste · FAU Erlangen-Nürnberg</p>
+  </div>
+</header>
+
+
+<!-- ========================================================
+     SCREEN 1: WELCOME
+     ======================================================== -->
+<div id="screen-welcome" class="screen active">
+  <div class="welcome-card">
+    <span class="welcome-emoji">👍&thinsp;🤖&thinsp;👎</span>
+    <h2>(Dis)Like</h2>
+    <p class="subtitle">KI-Systeme in deiner Lebenswelt</p>
+
+    <div class="infobox">
+      <h3>🎯 So funktioniert's:</h3>
+      <ol>
+        <li>Dir werden <strong>39 Aussagen</strong> über KI-Systeme gezeigt.</li>
+        <li>Entscheide: Findest du das <strong>gut 👍</strong> oder <strong>nicht gut 👎</strong>?</li>
+        <li>Am Ende siehst du deine Ergebnisse und kannst reflektieren.</li>
+        <li>Diskutiert eure Einschätzungen in der Klasse!</li>
+      </ol>
+    </div>
+
+    <div class="cat-grid">
+      <div class="cat-pill" style="background:var(--schule)">📚 Schule &amp; Arbeit</div>
+      <div class="cat-pill" style="background:var(--medizin)">⚕️ Medizin &amp; Gesundheit</div>
+      <div class="cat-pill" style="background:var(--klima)">🌱 Klima &amp; Umwelt</div>
+      <div class="cat-pill" style="background:var(--freiheit)">🕊️ Freiheit &amp; Sicherheit</div>
+      <div class="cat-pill" style="background:var(--politik)">⚖️ Politik &amp; Recht</div>
+      <div class="cat-pill" style="background:var(--alltag)">🕐 Alltag</div>
+    </div>
+
+    <button class="btn-start" onclick="startRating()">Jetzt starten →</button>
+  </div>
+</div>
+
+
+<!-- ========================================================
+     SCREEN 2: RATING
+     ======================================================== -->
+<div id="screen-rating" class="screen">
+
+  <!-- Progress bar -->
+  <div class="progress-bar-wrap">
+    <div class="progress-meta">
+      <span id="prog-label">Aussage 1 von 39</span>
+      <span id="prog-rated">0 bewertet</span>
+    </div>
+    <div class="progress-track">
+      <div class="progress-fill" id="prog-fill" style="width:0%"></div>
+    </div>
+  </div>
+
+  <!-- Category badge -->
+  <div class="cat-badge-row">
+    <div class="cat-badge-big" id="cat-badge">
+      <span id="cat-icon">📚</span>
+      <span id="cat-name">Schule und Arbeitswelt</span>
+    </div>
+  </div>
+
+  <!-- Statement card -->
+  <div class="stmt-card-wrap">
+    <div class="stmt-card" id="stmt-card">
+      <span class="stmt-vote-badge" id="vote-badge">👍</span>
+      <p class="stmt-text" id="stmt-text">…</p>
+    </div>
+  </div>
+
+  <!-- Vote buttons -->
+  <div class="vote-row">
+    <button class="btn-vote btn-like" id="btn-like" onclick="castVote('like')">
+      <span class="btn-vote-icon">👍</span>
+      Das finde ich gut!
+    </button>
+    <button class="btn-vote btn-dislike" id="btn-dislike" onclick="castVote('dislike')">
+      <span class="btn-vote-icon">👎</span>
+      Das finde ich nicht gut!
+    </button>
+  </div>
+
+  <!-- Navigation -->
+  <div class="nav-row">
+    <button class="btn-nav" id="btn-prev" onclick="move(-1)" disabled>← Zurück</button>
+    <button class="btn-nav" id="btn-next" onclick="move(1)">Weiter →</button>
+    <button class="btn-go-results" id="btn-results" onclick="showResults()" disabled>
+      Ergebnisse ansehen ✓
+    </button>
+  </div>
+
+</div>
+
+
+<!-- ========================================================
+     SCREEN 3: RESULTS
+     ======================================================== -->
+<div id="screen-results" class="screen">
+
+  <div class="results-title">
+    <h2>🎉 Deine Bewertungen</h2>
+    <p>So hast du die 39 KI-Aussagen eingeschätzt</p>
+  </div>
+
+  <!-- Summary stats -->
+  <div class="stat-row" id="stat-row"></div>
+
+  <!-- Per-category tiles -->
+  <div class="board-grid" id="board-grid"></div>
+
+  <!-- Reflection -->
+  <div class="reflection-wrap">
+    <h3>💭 Reflexion – Schritt 2</h3>
+
+    <div class="ref-question">
+      <p>1. Wie würdest du in 15 Jahren entscheiden?</p>
+      <p class="hint">Würdest du dann dieselben Aussagen mit 👍 oder 👎 bewerten? Was könnte sich verändern – in der Technik, in der Gesellschaft, in deinem Leben?</p>
+      <textarea placeholder="Schreibe deine Gedanken hier …"></textarea>
+    </div>
+
+    <div class="ref-question">
+      <p>2. Ein anderer Blickwinkel</p>
+      <p class="hint">Wähle eine Aussage, bei der Betroffene, Unternehmen oder die Gesellschaft anders entscheiden würden als du. Warum? Welche Interessen stehen dahinter?</p>
+      <textarea placeholder="Wähle eine Aussage und beschreibe den anderen Blickwinkel …"></textarea>
+    </div>
+  </div>
+
+  <!-- Action buttons -->
+  <div class="action-row">
+    <button class="btn-action btn-reset" onclick="confirmReset()">↺ Neu starten</button>
+    <button class="btn-action btn-print" onclick="window.print()">🖨️ Ergebnisse drucken</button>
+  </div>
+
+</div><!-- #screen-results -->
+
+
+<!-- ========================================================
+     JAVASCRIPT
+     ======================================================== -->
+<script>
+/* ----------------------------------------------------------
+   DATA
+   ---------------------------------------------------------- */
+const CATS = {
+  schule:   { name:'Schule und Arbeitswelt',    icon:'📚', color:'#1B3A5C' },
+  medizin:  { name:'Medizin und Gesundheit',     icon:'⚕️', color:'#2176AE' },
+  klima:    { name:'Klima und Umwelt',           icon:'🌱', color:'#2D9E6B' },
+  freiheit: { name:'Freiheit und Sicherheit',    icon:'🕊️', color:'#7B4DC4' },
+  politik:  { name:'Politik und Recht',          icon:'⚖️', color:'#C5373C' },
+  alltag:   { name:'Alltag',                     icon:'🕐', color:'#E07B0A' },
+};
+
+const STATEMENTS = [
+  /* ── Schule und Arbeitswelt ─────────────────────────────── */
+  { id:  1, cat:'schule',   text:'KI-Systeme liefern Ideen zur Lösung kreativer Aufgaben.' },
+  { id:  2, cat:'schule',   text:'KI-Systeme übernehmen die Arbeit an der Supermarktkasse.' },
+  { id:  3, cat:'schule',   text:'KI-Systeme überwachen die Arbeiten in einem Unternehmen.' },
+  { id:  4, cat:'schule',   text:'KI-Systeme übernehmen einfache und immer gleiche Arbeiten von Mitarbeiterinnen und Mitarbeitern.' },
+  { id:  5, cat:'schule',   text:'KI-Systeme beurteilen die Leistung von Mitarbeiterinnen und Mitarbeitern.' },
+  { id:  6, cat:'schule',   text:'Lernende erhalten von KI-Systemen individuelle Aufgaben und Feedback.' },
+  { id:  7, cat:'schule',   text:'Lehrkräfte haben mehr Zeit für Lernende, weil KI-Systeme ihnen einfache Aufgaben abnehmen.' },
+  { id:  8, cat:'schule',   text:'KI-Systeme korrigieren Hausaufgaben und Übungsaufsätze.' },
+  { id:  9, cat:'schule',   text:'KI-Systeme bewerten Leistungen von Schülerinnen und Schülern.' },
+  { id: 10, cat:'schule',   text:'KI-Systeme schreiben Aufsätze und Texte.' },
+  { id: 11, cat:'schule',   text:'KI-Systeme lösen Hausaufgaben.' },
+
+  /* ── Medizin und Gesundheit ─────────────────────────────── */
+  { id: 12, cat:'medizin',  text:'KI-Systeme analysieren alle verfügbaren Gesundheitsdaten.' },
+  { id: 13, cat:'medizin',  text:'KI-Systeme warnen vor dem Ausbruch von Krankheiten und Pandemien.' },
+  { id: 14, cat:'medizin',  text:'KI-Systeme lesen sehbehinderten Menschen Texte vor.' },
+  { id: 15, cat:'medizin',  text:'KI-Systeme beschreiben sehbehinderten Menschen Situationen.' },
+  { id: 16, cat:'medizin',  text:'KI-Systeme erkennen Krankheiten auf MRT- oder Röntgenbildern.' },
+  { id: 17, cat:'medizin',  text:'KI-Systeme erstellen Therapiepläne für erkrankte Personen.' },
+  { id: 18, cat:'medizin',  text:'KI-Systeme werden in Pflegeeinrichtungen eingesetzt.' },
+
+  /* ── Klima und Umwelt ───────────────────────────────────── */
+  { id: 19, cat:'klima',    text:'KI-Systeme warnen vor Erdbeben, Vulkanausbrüchen und Tsunamis.' },
+  { id: 20, cat:'klima',    text:'KI-Systeme identifizieren Pflanzen und Tiere.' },
+  { id: 21, cat:'klima',    text:'KI-Systeme steuern Heizungen und Klimaanlagen.' },
+  { id: 22, cat:'klima',    text:'KI-Systeme überwachen das Stromnetz.' },
+  { id: 23, cat:'klima',    text:'KI-Systeme steuern Autos.' },
+
+  /* ── Freiheit und Sicherheit ────────────────────────────── */
+  { id: 24, cat:'freiheit', text:'KI-Systeme steuern Drohnen.' },
+  { id: 25, cat:'freiheit', text:'KI-Systeme suchen und markieren Verbrecher und Terroristen in Bild- und Videomaterial.' },
+  { id: 26, cat:'freiheit', text:'KI-Systeme überwachen öffentliche Straßen und Plätze.' },
+  { id: 27, cat:'freiheit', text:'KI-Systeme erstellen Bilder, Videos und Texte aller Art.' },
+
+  /* ── Politik und Recht ──────────────────────────────────── */
+  { id: 28, cat:'politik',  text:'KI-Systeme lernen voneinander.' },
+  { id: 29, cat:'politik',  text:'KI-Systeme erstellen Wahlvorschläge.' },
+  { id: 30, cat:'politik',  text:'Parteien nutzen KI-Systeme im Wahlkampf.' },
+  { id: 31, cat:'politik',  text:'KI-Systeme verurteilen Straftäter.' },
+  { id: 32, cat:'politik',  text:'KI-Systeme sagen Verbrechen voraus.' },
+
+  /* ── Alltag ─────────────────────────────────────────────── */
+  { id: 33, cat:'alltag',   text:'KI-Systeme empfehlen dir deine neuen Schuhe.' },
+  { id: 34, cat:'alltag',   text:'KI-Systeme finden neue Freundinnen und Freunde für dich.' },
+  { id: 35, cat:'alltag',   text:'KI-Systeme empfehlen dir ein neues Hobby.' },
+  { id: 36, cat:'alltag',   text:'KI-Systeme planen und buchen deinen nächsten Urlaub.' },
+  { id: 37, cat:'alltag',   text:'KI-Systeme suchen für dich und deine Familie eine neue Wohnung.' },
+  { id: 38, cat:'alltag',   text:'KI-Systeme bestellen Essen für dich.' },
+  { id: 39, cat:'alltag',   text:'KI-Systeme entscheiden über Abseits.' },
+];
+
+/* ----------------------------------------------------------
+   STATE
+   ---------------------------------------------------------- */
+let deck        = [];   // shuffled statements
+let cursor      = 0;    // current index
+let votes       = {};   // { id: 'like' | 'dislike' }
+let isAdvancing = false; // lock: prevents double-click race condition
+
+/* ----------------------------------------------------------
+   UTILS
+   ---------------------------------------------------------- */
+function shuffle(arr) {
+  const a = [...arr];
+  for (let i = a.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [a[i], a[j]] = [a[j], a[i]];
+  }
+  return a;
+}
+
+function showScreen(id) {
+  document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+  const el = document.getElementById(id);
+  el.classList.add('active');
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+
+/* ----------------------------------------------------------
+   START
+   ---------------------------------------------------------- */
+function startRating() {
+  deck   = shuffle(STATEMENTS);
+  cursor = 0;
+  votes  = {};
+  showScreen('screen-rating');
+  renderCard();
+}
+
+/* ----------------------------------------------------------
+   CARD RENDERING
+   ---------------------------------------------------------- */
+function renderCard() {
+  const stmt = deck[cursor];
+  const cat  = CATS[stmt.cat];
+  const myVote = votes[stmt.id];
+  const total  = STATEMENTS.length;
+
+  /* Category badge */
+  document.getElementById('cat-icon').textContent  = cat.icon;
+  document.getElementById('cat-name').textContent  = cat.name;
+  document.getElementById('cat-badge').style.background = cat.color;
+
+  /* Statement text */
+  const cardEl = document.getElementById('stmt-card');
+  document.getElementById('stmt-text').textContent = stmt.text;
+
+  /* Vote state */
+  const badge = document.getElementById('vote-badge');
+  cardEl.className = 'stmt-card anim-in';
+  document.getElementById('btn-like').classList.remove('chosen');
+  document.getElementById('btn-dislike').classList.remove('chosen');
+
+  if (myVote === 'like') {
+    cardEl.classList.add('liked');
+    badge.textContent = '👍';
+    document.getElementById('btn-like').classList.add('chosen');
+  } else if (myVote === 'dislike') {
+    cardEl.classList.add('disliked');
+    badge.textContent = '👎';
+    document.getElementById('btn-dislike').classList.add('chosen');
+  }
+
+  /* Remove animation class after it plays */
+  setTimeout(() => cardEl.classList.remove('anim-in'), 350);
+
+  /* Progress */
+  const rated = Object.keys(votes).length;
+  document.getElementById('prog-label').textContent = `Aussage ${cursor + 1} von ${total}`;
+  document.getElementById('prog-rated').textContent = `${rated} bewertet`;
+  document.getElementById('prog-fill').style.width  = `${(rated / total) * 100}%`;
+
+  /* Nav buttons */
+  document.getElementById('btn-prev').disabled = cursor === 0;
+  document.getElementById('btn-next').disabled = cursor === total - 1;
+
+  /* Results button: enable only when all rated */
+  const allRated = rated >= total;
+  const resultsBtn = document.getElementById('btn-results');
+  resultsBtn.disabled = !allRated;
+
+  /* Hint: show remaining count on results button when close but not done */
+  if (allRated) {
+    resultsBtn.textContent = 'Ergebnisse ansehen ✓';
+  } else if (rated >= total - 3) {
+    resultsBtn.textContent = `Noch ${total - rated} Aussage${total - rated === 1 ? '' : 'n'} offen`;
+  } else {
+    resultsBtn.textContent = 'Ergebnisse ansehen ✓';
+  }
+}
+
+/* ----------------------------------------------------------
+   VOTING  (race-condition safe)
+   ---------------------------------------------------------- */
+function castVote(type) {
+  /* Ignore button presses while the auto-advance timer is running.
+     Without this lock a fast double-click toggles the vote OFF,
+     leaving the card unrated and the results button permanently
+     disabled (the "Heizungen & Klimaanlagen" hang bug). */
+  if (isAdvancing) return;
+
+  const stmt = deck[cursor];
+
+  if (votes[stmt.id] === type) {
+    /* Clicking the same option again → un-vote (allowed only when
+       the user is deliberately reviewing a card, not mid-advance) */
+    delete votes[stmt.id];
+  } else {
+    votes[stmt.id] = type;
+
+    /* Auto-advance to the next card — lock buttons until done */
+    if (cursor < deck.length - 1) {
+      isAdvancing = true;
+      document.getElementById('btn-like').disabled    = true;
+      document.getElementById('btn-dislike').disabled = true;
+
+      setTimeout(() => {
+        document.getElementById('btn-like').disabled    = false;
+        document.getElementById('btn-dislike').disabled = false;
+        isAdvancing = false;
+        move(1);
+      }, 400);
+    }
+  }
+
+  renderCard();
+
+  /* Pop animation on chosen button */
+  const btnId = type === 'like' ? 'btn-like' : 'btn-dislike';
+  const btn = document.getElementById(btnId);
+  btn.classList.remove('pop');
+  void btn.offsetWidth; // reflow
+  btn.classList.add('pop');
+  setTimeout(() => btn.classList.remove('pop'), 260);
+}
+
+/* ----------------------------------------------------------
+   NAVIGATION
+   ---------------------------------------------------------- */
+function move(dir) {
+  cursor = Math.max(0, Math.min(deck.length - 1, cursor + dir));
+  renderCard();
+}
+
+/* ----------------------------------------------------------
+   RESULTS
+   ---------------------------------------------------------- */
+function showResults() {
+  renderResults();
+  showScreen('screen-results');
+}
+
+function renderResults() {
+  const total    = STATEMENTS.length;
+  const likes    = Object.values(votes).filter(v => v === 'like').length;
+  const dislikes = Object.values(votes).filter(v => v === 'dislike').length;
+  const open     = total - likes - dislikes;
+
+  /* ── Stat row ── */
+  document.getElementById('stat-row').innerHTML = `
+    <div class="stat-card">
+      <span class="sc-icon">👍</span>
+      <div class="sc-num" style="color:var(--teal)">${likes}</div>
+      <div class="sc-label">Gut gefunden</div>
+    </div>
+    <div class="stat-card">
+      <span class="sc-icon">👎</span>
+      <div class="sc-num" style="color:var(--yellow-dark)">${dislikes}</div>
+      <div class="sc-label">Nicht gut gefunden</div>
+    </div>
+    <div class="stat-card">
+      <span class="sc-icon">📊</span>
+      <div class="sc-num">${total}</div>
+      <div class="sc-label">Aussagen gesamt</div>
+    </div>
+    ${open > 0 ? `<div class="stat-card">
+      <span class="sc-icon">❓</span>
+      <div class="sc-num" style="color:var(--gray)">${open}</div>
+      <div class="sc-label">Nicht bewertet</div>
+    </div>` : ''}
+  `;
+
+  /* ── Board tiles per category ── */
+  const catOrder = ['schule','medizin','klima','freiheit','politik','alltag'];
+  let html = '';
+
+  for (const key of catOrder) {
+    const cat      = CATS[key];
+    const stmts    = STATEMENTS.filter(s => s.cat === key);
+    const catLikes = stmts.filter(s => votes[s.id] === 'like').length;
+    const catDis   = stmts.filter(s => votes[s.id] === 'dislike').length;
+    const pct      = stmts.length ? Math.round((catLikes / stmts.length) * 100) : 0;
+
+    let items = '';
+    for (const s of stmts) {
+      const v = votes[s.id];
+      const cls  = v === 'like' ? 'liked' : v === 'dislike' ? 'disliked' : 'open';
+      const icon = v === 'like' ? '👍' : v === 'dislike' ? '👎' : '—';
+      items += `<div class="res-item ${cls}">
+        <span class="res-icon">${icon}</span>
+        <span>${s.text}</span>
+      </div>`;
+    }
+
+    html += `
+      <div class="board-tile">
+        <div class="board-tile-header" style="background:${cat.color}">
+          <h3>${cat.icon} ${cat.name}</h3>
+          <div class="board-mini-stats">
+            <span class="bms-like">👍 ${catLikes}</span>
+            <span class="bms-dislike">👎 ${catDis}</span>
+          </div>
+        </div>
+        <div class="board-tile-body">
+          <div class="mini-bar-wrap">
+            <div class="mini-bar-label">
+              <span>👍 ${pct}% gut</span>
+              <span>${stmts.length} Aussagen</span>
+            </div>
+            <div class="mini-bar-track">
+              <span class="mini-bar-like" style="width:${pct}%"></span>
+            </div>
+          </div>
+          ${items}
+        </div>
+      </div>`;
+  }
+
+  document.getElementById('board-grid').innerHTML = html;
+}
+
+/* ----------------------------------------------------------
+   RESET
+   ---------------------------------------------------------- */
+function confirmReset() {
+  if (confirm('Möchtest du wirklich neu starten? Alle Bewertungen werden gelöscht.')) {
+    showScreen('screen-welcome');
+  }
+}
+</script>
+</body>
+</html>
